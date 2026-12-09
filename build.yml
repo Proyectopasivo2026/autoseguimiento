@@ -1,0 +1,48 @@
+name: Compilar APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Descomprimir el proyecto
+        run: unzip -o fuente.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compilar
+        run: gradle assembleDebug --no-daemon --stacktrace
+
+      - name: Nombrar el APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk MylifeApp.apk
+
+      - name: Número de versión (para la actualización obligatoria)
+        run: |
+          echo '{"versionCode": ${{ github.run_number }}, "versionName": "1.${{ github.run_number }}"}' > version.json
+          cat version.json
+
+      - name: Publicar enlace de descarga fijo
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: MylifeApp (última versión)
+          files: |
+            MylifeApp.apk
+            version.json
+          make_latest: true
